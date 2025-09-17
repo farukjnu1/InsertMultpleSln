@@ -1,0 +1,175 @@
+﻿@model IEnumerable<InsertMultple.ViewModels.VmCategory>
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>Index</title>
+</head>
+<body>
+    <form id="formElem">
+        <input type="hidden" id="ProductId" />
+        <p style="padding-top:10px">
+            Category:
+            <select id="CategoryId">
+                @foreach (var item in Model)
+                {
+                    <option value="@item.CategoryId">@item.CategoryName</option>
+                }
+            </select>
+        </p>
+        <p>
+            Product: <input type="text" id="ProductName" />
+        </p>
+        <p>
+            Price: <input type="text" id="Price" />
+        </p>
+        <p>
+            <button type="button" onclick="addToList();">Add To List</button>
+            <button type="button" onclick="add();" id="btnAdd">Add New</button>
+            <button type="button" onclick="update();" id="btnUpdate" hidden="hidden">Update</button>
+        </p>
+    </form>
+    <button type="button" onclick="reset();">Refresh</button>
+    <hr />
+    <p>
+        <ul id="ul"></ul>
+    </p>
+    <hr />
+    <table id="tbl" border="1" cellpadding="5">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Category</th>
+                <th>#</th>
+                <th>#</th>
+            </tr>
+        </thead>
+        <tbody id="tb"></tbody>
+    </table>
+
+    <script>
+        var listProductTemp = [];
+        var listProduct = [];
+        function addToList() {
+            var ProductName = document.getElementById('ProductName');
+            var Price = document.getElementById('Price');
+            var CategoryId = document.getElementById('CategoryId');
+            listProductTemp.push({ ProductName: ProductName.value, Price: Price.value, CategoryId: CategoryId.value });
+            ProductName.value = '';
+            Price.value = '';
+            displayAddedProduct(listProductTemp);
+        }
+
+        function displayAddedProduct(listProductTemp) {
+            var products = "";
+            for (var i = 0; i < listProductTemp.length; i++) {
+                products += "<li>" + listProductTemp[i].ProductName + " " + listProductTemp[i].Price + "</li>";
+            }
+            var ul = document.getElementById('ul');
+            ul.innerHTML = products;
+        }
+
+        function displayProduct(listProduct) {
+            var tb = document.getElementById('tb');
+            tb.innerHTML = '';
+            var tr = "";
+            for (var i = 0; i < listProduct.length; i++) {
+                tr += "<tr><td>" + listProduct[i].ProductName + "</td><td> " + listProduct[i].Price + "</td><td> " + listProduct[i].CategoryName + "</td><td><button onclick='edit(" + listProduct[i].ProductId + ")'>Edit</button></td><td><button onclick='remove(" + listProduct[i].ProductId + ")'>Remove</button></td></tr>";
+            }
+            tb.innerHTML = tr;
+        }
+
+        function add() {
+            const http = new XMLHttpRequest()
+            http.open('POST', '/Home/AddProduct')
+            http.setRequestHeader('Content-type', 'application/json')
+            http.send(JSON.stringify({ ListProduct: listProductTemp })) // Make sure to stringify
+            http.onload = function () {
+                // Do whatever with response
+                alert(http.responseText)
+                reset();
+            }
+        }
+
+        function update() {
+            var ProductId = document.getElementById('ProductId');
+            var ProductName = document.getElementById('ProductName');
+            var Price = document.getElementById('Price');
+            var CategoryId = document.getElementById('CategoryId');
+
+            const http = new XMLHttpRequest()
+            http.open('POST', '/Home/UpdateProduct?id=' + ProductId.value)
+            http.setRequestHeader('Content-type', 'application/json')
+            http.send(JSON.stringify({ ProductId: ProductId.value, ProductName: ProductName.value, Price: Price.value, CategoryId: CategoryId.value })) // Make sure to stringify
+            http.onload = function () {
+                // Do whatever with response
+                alert(http.responseText)
+                reset();
+            }
+        }
+
+        function reset() {
+            document.getElementById('ProductName').value = '';
+            document.getElementById('Price').value = '';
+            var ul = document.getElementById('ul');
+            ul.innerHTML = '';
+            document.getElementById('btnAdd').hidden = false;
+            document.getElementById('btnUpdate').hidden = true;
+            get();
+        }
+
+        function get() {
+            var http = new XMLHttpRequest();
+            var url = '/home/getproduct';
+            http.onload = function () {
+                if (http.readyState == 4 && http.status == "200") {
+                    var json = JSON.parse(http.responseText);
+                    displayProduct(json);
+                }
+            }
+            http.open("GET", url, true);
+            http.send(null);
+        }
+
+        function edit(id) {
+            var http = new XMLHttpRequest();
+            var url = '/home/GetProductById?id=' + id;
+            http.onload = function () {
+                if (http.readyState == 4 && http.status == "200") {
+                    var oProduct = JSON.parse(http.responseText);
+                    document.getElementById('ProductId').value = oProduct.ProductId;
+                    document.getElementById('ProductName').value = oProduct.ProductName;
+                    document.getElementById('Price').value = oProduct.Price;
+                    document.getElementById('CategoryId').value = oProduct.CategoryId;
+                    document.getElementById('btnAdd').hidden = true;
+                    document.getElementById('btnUpdate').hidden = false;
+                }
+            }
+            http.open("GET", url, true);
+            http.send(null);
+        }
+
+        function remove(id) {
+            if (confirm('Are you sure to remove')){
+                var http = new XMLHttpRequest();
+                var url = '/home/DeleteProduct?id=' + id;
+                http.onload = function () {
+                    if (http.readyState == 4 && http.status == "200") {
+                        alert(http.responseText)
+                        reset();
+                    }
+                }
+                http.open("POST", url, true);
+                http.send(null);
+            }
+        }
+
+    </script>
+</body>
+</html>
